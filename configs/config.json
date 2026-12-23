@@ -1,0 +1,14 @@
+{
+  "stage": {
+    "base_url": "https://jsonplaceholder.typicode.com",
+    "timeout": 5
+  },
+  "local": {
+    "base_url": "http://localhost:8000",
+    "timeout": 2
+  },
+  "prod": {
+    "base_url": "https://api.com",
+    "timeout": 35
+  }
+}

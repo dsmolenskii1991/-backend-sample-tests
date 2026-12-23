@@ -1,0 +1,31 @@
+[project]
+name = "api-tests-learning"
+version = "0.1.0"
+description = "Учебный проект API-тестов"
+
+[tool.pytest.ini_options]
+markers = [
+    "smoke: critical functionality checks",
+    "regression: full regression tests",
+    "api: API tests"
+]
+log_file = "tests_output_log"
+log_cli = true
+log_cli_format = "%(levelname)s: %(asctime)s (%(filename)s:%(lineno)s %(message)s)"
+log_format = "%(levelname)s: %(asctime)s (%(filename)s:%(lineno)s %(message)s)"
+log_date_format = "%Y-%m-%d %H:%M:%S"
+console_output_style = "progress"
+
+[tool.mypy]
+check_untyped_defs = true
+files = ["clients", "protocols", "mocks", "tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
