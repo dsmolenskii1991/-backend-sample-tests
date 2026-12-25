@@ -26,3 +26,10 @@ reports/
 
 # macOS
 .DS_Store
+
+# jUnit reports
+reports/
+
+# allure reports
+allure-results/
+allure-report/

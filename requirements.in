@@ -6,4 +6,5 @@ mypy
 types-jsonschema
 jsonschema
 ruff
+allure-pytest
 pytest-xdist
