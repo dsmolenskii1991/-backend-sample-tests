@@ -20,6 +20,7 @@ pytest-xdist==3.9.0
 referencing==0.37.0
 requests==2.34.2
 rpds-py==2026.9.1
+ruff==0.17.8
 sortedcontainers==2.4.0
 types-jsonschema==4.26.0.20261006
 types-requests==2.33.0.20261030
