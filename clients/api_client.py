@@ -16,16 +16,13 @@ class ApiClient:
         self.timeout = timeout
 
     def get(self, path: str, params: Mapping[str, Any] | None = None) -> ResponseProtocol:
-        response = self._request(method="GET", path=path, params=params)
-        return response
+        return self._request(method="GET", path=path, params=params)
 
     def post(self, path: str, payload: Mapping[Any, Any] | None = None) -> ResponseProtocol:
-        response = self._request(method="POST", path=path, payload=payload)
-        return response
+        return self._request(method="POST", path=path, payload=payload)
 
     def delete(self, path: str) -> ResponseProtocol:
-        response = self._request(method="DELETE", path=path)
-        return response
+        return self._request(method="DELETE", path=path)
 
     def _request(
         self,
@@ -35,23 +32,19 @@ class ApiClient:
         params: Mapping[str, Any] | None = None,
         payload: Mapping[Any, Any] | None = None,
     ) -> ResponseProtocol:
-        resulted_url = self.base_url + path
+        resulted_url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
         methods = ("GET", "POST", "DELETE")
         if method not in methods:
             raise ValueError(f"Unexpected method, expected one of {methods}, got {method}")
         try:
             logger.info("Executing %s %s", method, resulted_url)
-            match method:
-                case "GET":
-                    response = self.session.get(
-                        resulted_url,
-                        params=params,
-                        timeout=self.timeout,
-                    )
-                case "POST":
-                    response = self.session.post(resulted_url, json=payload, timeout=self.timeout)
-                case "DELETE":
-                    response = self.session.delete(resulted_url, timeout=self.timeout)
+            response = self.session.request(
+                method=method,
+                url=resulted_url,
+                params=params,
+                json=payload,
+                timeout=self.timeout,
+            )
             logger.info("Received %s for %s %s", response.status_code, method, resulted_url)
             response.raise_for_status()
         except requests.RequestException:

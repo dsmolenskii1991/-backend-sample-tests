@@ -12,15 +12,13 @@ class ResponseProtocol(Protocol):
 
 
 class SessionProtocol(Protocol):
-    def get(
-        self, url: str, *, timeout: int, params: Mapping[str, Any] | None = None
+    def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        timeout: int,
+        params: Mapping[str, Any] | None = None,
+        json: Mapping[Any, Any] | None = None,
     ) -> ResponseProtocol:
-        pass
-
-    def post(
-        self, url: str, *, timeout: int, json: Mapping[Any, Any] | None = None
-    ) -> ResponseProtocol:
-        pass
-
-    def delete(self, url: str, *, timeout: int) -> ResponseProtocol:
         pass

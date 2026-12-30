@@ -1,7 +1,13 @@
 import time
+from collections.abc import Callable
 
 
-def wait_until(check, timeout=10, interval=1):
+def wait_until(check: Callable[[], bool], timeout: float = 10, interval: float = 1) -> None:
+    """Poll until success before the deadline; the callback itself is not interrupted."""
+    if timeout <= 0:
+        raise ValueError("timeout must be greater than zero")
+    if interval <= 0:
+        raise ValueError("interval must be greater than zero")
     deadline = time.monotonic() + timeout
     attempts = 0
     while time.monotonic() < deadline:

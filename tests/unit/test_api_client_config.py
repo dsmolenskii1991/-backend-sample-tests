@@ -1,17 +1,29 @@
-import logging
-
 import allure
 import pytest
 
+from clients.api_client import ApiClient
+from models.api_config import ApiConfig
 from utils.config_loader import ConfigLoader
 
-logger = logging.getLogger(__name__)
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def api_config(config_path, empty_envs) -> ApiConfig:
+    return ConfigLoader(config_path).load()
+
+
+@pytest.fixture
+def api_client(fake_session, api_config: ApiConfig):
+    return ApiClient(
+        session=fake_session,
+        base_url=api_config.base_url,
+        timeout=api_config.timeout,
+    )
 
 
 @pytest.fixture
 def set_local_env(monkeypatch, empty_envs):
-    logging.info("logging Setting local env")
-    logger.info("logger Setting local env")
     monkeypatch.setenv("TEST_ENV", "local")
 
 
@@ -21,12 +33,7 @@ def set_env_and_timeout(monkeypatch, empty_envs):
     monkeypatch.setenv("API_TIMEOUT", "7")
 
 
-@pytest.fixture
-def unknown_env(monkeypatch):
-    monkeypatch.setenv("TEST_ENV", "unknown")
-
-
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def empty_envs(monkeypatch):
     for env in ("TEST_ENV", "API_TIMEOUT"):
         monkeypatch.delenv(env, raising=False)
@@ -35,9 +42,8 @@ def empty_envs(monkeypatch):
 @allure.feature("Configuration")
 @allure.story("Default configuration")
 @allure.title("Initialize API client with default configuration")
-def test_empty_envs(empty_envs, api_client):
+def test_default_config_initializes_api_client(empty_envs, api_client):
     with allure.step("Verify default API URL"):
-        api_client = api_client
         assert api_client.base_url == "https://jsonplaceholder.typicode.com"
     with allure.step("Verify default timeout"):
         assert api_client.timeout == 5
@@ -46,9 +52,8 @@ def test_empty_envs(empty_envs, api_client):
 @allure.feature("Configuration")
 @allure.story("Environment overrides")
 @allure.title("Use local timeout when no override is provided")
-def test_local_env_timeout_missing(set_local_env, api_client):
+def test_local_config_initializes_api_client(set_local_env, api_client):
     with allure.step("Verify local API URL"):
-        api_client = api_client
         assert api_client.base_url == "http://localhost:8000"
     with allure.step("Verify local default timeout"):
         assert api_client.timeout == 2
@@ -57,9 +62,8 @@ def test_local_env_timeout_missing(set_local_env, api_client):
 @allure.feature("Configuration")
 @allure.story("Environment overrides")
 @allure.title("Override local API client timeout")
-def test_local_env_plus_timeout(set_env_and_timeout, api_client):
+def test_env_timeout_overrides_local_config(set_env_and_timeout, api_client):
     with allure.step("Verify local API URL"):
-        api_client = api_client
         assert api_client.base_url == "http://localhost:8000"
     with allure.step("Verify integer timeout from environment"):
         assert isinstance(api_client.timeout, int)
@@ -74,10 +78,10 @@ def test_local_env_plus_timeout(set_env_and_timeout, api_client):
     [("TEST_ENV", "unknown", KeyError), ("API_TIMEOUT", "abc", ValueError)],
     ids=["unknown env", "invalid timeout"],
 )
-def test_invalid_config(env_name, env_value, expected_error, monkeypatch):
+def test_invalid_config(env_name, env_value, expected_error, monkeypatch, config_path):
     with allure.step("Set invalid environment value"):
         monkeypatch.setenv(env_name, env_value)
     with allure.step("Verify that loading raises the expected error"):
         with pytest.raises(expected_error):
-            config = ConfigLoader("configs/config.json")
+            config = ConfigLoader(config_path)
             config.load()

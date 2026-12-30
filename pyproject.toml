@@ -2,12 +2,13 @@
 name = "api-tests-learning"
 version = "0.1.0"
 description = "Учебный проект API-тестов"
+requires-python = ">=3.15,<3.16"
 
 [tool.pytest.ini_options]
+addopts = "-p pytester"
 markers = [
-    "smoke: critical functionality checks",
-    "regression: full regression tests",
-    "api: API tests"
+    "unit: local tests without external API calls",
+    "api: tests against the configured external API"
 ]
 log_file = "tests_output_log"
 log_cli = true
@@ -18,7 +19,11 @@ console_output_style = "progress"
 
 [tool.mypy]
 check_untyped_defs = true
-files = ["clients", "protocols", "mocks", "tests"]
+files = ["clients", "protocols", "mocks", "models", "services", "utils", "schemas", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["clients.*", "models.*", "services.*", "utils.config_loader"]
+disallow_untyped_defs = true
 
 [tool.ruff]
 line-length = 100

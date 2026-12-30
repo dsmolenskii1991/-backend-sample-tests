@@ -2,61 +2,52 @@ import pytest
 import requests
 
 from clients.api_client import ApiClient
+from models.api_config import ApiConfig
 from models.post import Post
 from services.posts_service import PostsService
 from utils.config_loader import ConfigLoader
-
-BASE_URL = "https://jsonplaceholder.typicode.com"
+from utils.configure_retries import configure_retries
 
 
 @pytest.fixture()
-def api_config():
-    config = ConfigLoader("configs/config.json")
-    return config.load()
+def api_config() -> ApiConfig:
+    return ConfigLoader().load()
 
 
 @pytest.fixture(scope="session")
 def http_session():
     with requests.Session() as session:
+        configure_retries(session)
         yield session
 
 
 @pytest.fixture()
-def api_client(http_session, api_config):
-    api_client = ApiClient(
-        session=http_session, base_url=api_config.get("base_url"), timeout=api_config.get("timeout")
-    )
-    return api_client
+def api_client(http_session, api_config: ApiConfig):
+    return ApiClient(session=http_session, base_url=api_config.base_url, timeout=api_config.timeout)
 
 
 @pytest.fixture(scope="function")
 def posts_service(api_client):
-    posts_service = PostsService(api_client=api_client)
-    return posts_service
+    return PostsService(api_client=api_client)
 
 
 @pytest.fixture()
-def make_post(**overrides):
-    expected_keys = ("title", "body", "user_id")
-    for key in overrides.keys():
-        if key not in expected_keys:
-            raise ValueError(f"key = {key} is not in {expected_keys}")
-    default_post = {"title": "Test post", "body": "Test body", "user_id": 1}
-    default_post.update(overrides)
-    default_post["userId"] = default_post.pop("user_id")
+def make_post():
+    def build_post(*, title: str = "Test post", body: str = "Test body", user_id: int = 1) -> Post:
+        return Post(user_id=user_id, title=title, body=body)
 
-    post = Post.from_json(default_post)
-    return post
+    return build_post
 
 
 @pytest.fixture()
 def post_factory(posts_service):
+    """Demonstrate resource cleanup; JSONPlaceholder does not persist created posts."""
     posts_ids = []
     errors = []
 
     def create_post(title, body, user_id):
         post_body = {"title": title, "body": body, "userId": user_id}
-        post = Post.from_json(post_body)
+        post = Post.from_dict(post_body)
         result = posts_service.create_post(post)
         posts_ids.append(result.id)
         return result

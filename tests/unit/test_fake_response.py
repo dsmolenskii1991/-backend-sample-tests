@@ -4,6 +4,8 @@ import requests
 
 from mocks.fake_response import FakeResponse
 
+pytestmark = pytest.mark.unit
+
 
 @allure.feature("Fake response")
 @allure.story("HTTP status handling")
