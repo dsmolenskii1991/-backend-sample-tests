@@ -4,6 +4,7 @@ hypothesis
 pytest
 mypy
 types-jsonschema
+types-requests
 jsonschema
 ruff
 allure-pytest

@@ -32,6 +32,14 @@
 
 Контракты сессии и ответа описаны через `typing.Protocol`.
 
+Методы клиента `get`, `post` и `delete` используют единый `session.request()`.
+Путь endpoint дописывается к базовому URL через один `/`, сохраняя его префикс:
+`https://example.test/api/v1/` + `/posts` → `https://example.test/api/v1/posts`.
+
+Ответ `FakeSession` задаётся через `FakeResponse` в конкретном тесте
+или фикстуре. Последний запрос сохраняется в `last_request`, включая метод,
+URL, таймаут и копии параметров и JSON-тела.
+
 ## Структура
 
 ```text
@@ -50,10 +58,12 @@ utils/         Конфигурация, retries и вспомогательны
 
 ## Установка
 
+Поддерживаемая версия — **Python 3.15**. Она используется и в CI.
+
 Из корня репозитория:
 
 ```bash
-python -m venv .venv
+python3.15 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
@@ -64,18 +74,42 @@ python -m pip install -r requirements.txt
 .venv\Scripts\Activate.ps1
 ```
 
+На Windows окружение можно создать командой `py -3.15 -m venv .venv`.
+
+## Зависимости
+
+- `requirements.in` — прямые зависимости проекта; редактируется вручную.
+- `requirements.txt` — сгенерированные точные версии прямых и транзитивных
+  зависимостей; используется для установки локально и в CI.
+- `pyproject.toml` — метаданные проекта, поддерживаемая версия Python
+  и настройки pytest, Ruff и mypy. Список зависимостей в нём не дублируется.
+
+После изменения `requirements.in` пересобери `requirements.txt` в окружении
+Python 3.15:
+
+```bash
+python -m pip install "pip==26.2.2" "pip-tools[stable]==7.7.0"
+python -m piptools compile --strip-extras --no-emit-options --output-file=requirements.txt requirements.in
+python -m pip install -r requirements.txt
+```
+
+Обычная генерация сохраняет совместимые версии из существующего
+`requirements.txt`. Для намеренного обновления зависимостей добавь `--upgrade`
+к команде генерации. После обновления запусти локальные тесты и проверки качества;
+изменения обоих requirements-файлов сохраняй вместе.
+
 ## Запуск тестов
 
 Локальные тесты, включая проверки конфигурации:
 
 ```bash
-python -m pytest --ignore=tests/api -q
+python -m pytest -m unit -q
 ```
 
 Тесты внешнего API — требуется доступ к интернету:
 
 ```bash
-python -m pytest tests/api -q
+python -m pytest -m api -q
 ```
 
 Весь набор:
@@ -84,9 +118,28 @@ python -m pytest tests/api -q
 python -m pytest -q
 ```
 
+## CI
+
+GitHub Actions выполняет три независимые задачи: `code-quality`, `unit-tests`
+и `api-tests`. Внешние API-тесты имеют отдельный статус и зависят от доступности
+JSONPlaceholder.
+
+JUnit, логи и исходные результаты Allure сохраняются на семь дней в артефактах
+`unit-test-results` и `api-test-results`, включая запуски с упавшими тестами.
+При отмене workflow сбор артефактов не выполняется.
+
 ## Конфигурация
 
 Файл настроек — `configs/config.json`.
+
+Все API-тесты используют общий конфиг. В репозитории настроено окружение
+`stage` с JSONPlaceholder; другие окружения можно добавить в этот файл.
+Unit-тесты выбора окружения используют временный конфиг и не обращаются к API.
+
+`ConfigLoader.load()` применяет переменные окружения и возвращает неизменяемый
+`ApiConfig` с полями `base_url` и `timeout`. JSON-файл сохраняет прежний формат.
+Путь к конфигу по умолчанию определяется относительно проекта и не зависит
+от рабочего каталога. Таймаут должен быть положительным целым числом секунд.
 
 Переменные окружения:
 
@@ -103,3 +156,8 @@ python -m ruff check .
 python -m ruff format --check .
 python -m mypy
 ```
+
+Mypy проверяет все каталоги с Python-кодом. Для клиента, моделей, сервисов
+и загрузчика конфигурации включено обязательное наличие аннотаций функций
+(`disallow_untyped_defs`). Для тестов, фейков и остальных утилит это требование
+пока не включено.

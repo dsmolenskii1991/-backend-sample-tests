@@ -1,22 +1,26 @@
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
+from typing import Any, Self
 
 
 @dataclass
 class Post:
     user_id: int
-    id: int | None
     title: str
     body: str
+    id: int | None = None
 
     @classmethod
-    def from_json(cls, j):
-        id = j.get("id")
-        user_id = j.get("userId")
-        title = j.get("title")
-        body = j.get("body")
-        return cls(user_id=user_id, id=id, title=title, body=body)
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Convert API fields; require keys without validating their value types."""
+        return cls(
+            user_id=data["userId"],
+            title=data["title"],
+            body=data["body"],
+            id=data.get("id"),
+        )
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, int | str]:
         aliases = {"user_id": "userId"}
 
         return {
@@ -24,6 +28,3 @@ class Post:
             for name, value in asdict(self).items()
             if value is not None
         }
-
-    def set_id(self, id):
-        self.id = id

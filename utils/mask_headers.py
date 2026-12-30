@@ -1,18 +1,10 @@
-from requests.structures import CaseInsensitiveDict
+from collections.abc import Mapping
 
 
-def mask_headers(headers: dict | CaseInsensitiveDict):
+def mask_headers(headers: Mapping[str, str]) -> dict[str, str]:
     result = dict(headers)
     headers_to_mask = ("authorization", "cookie", "set-cookie", "x-api-key")
     for header in result:
         if header.lower() in headers_to_mask:
             result[header] = "***"
     return result
-
-
-original_headers = {
-    "authorization": "Bearer token",
-    "Accept": "application/json",
-    "X-API-KEY": "secret",
-    "Content-Type": "application/json",
-}

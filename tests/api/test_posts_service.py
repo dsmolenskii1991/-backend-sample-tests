@@ -1,8 +1,11 @@
-from copy import deepcopy
+from dataclasses import replace
 
 import allure
+import pytest
 
 from models.post import Post
+
+pytestmark = pytest.mark.api
 
 
 @allure.feature("Posts")
@@ -25,12 +28,11 @@ def test_real_get_posts(posts_service):
 def test_real_create_post(posts_service):
     with allure.step("Prepare post"):
         post_body = {"userId": 2, "title": "QA Test", "body": "Learning API Automation"}
-        original_post = Post.from_json(post_body)
+        original_post = Post.from_dict(post_body)
     with allure.step("Create post"):
         actual_post = posts_service.create_post(original_post)
     with allure.step("Verify created post fields and assigned ID"):
         assert isinstance(actual_post, Post)
-        expected_post = deepcopy(original_post)
-        expected_post.id = actual_post.id
+        expected_post = replace(original_post, id=actual_post.id)
         assert isinstance(actual_post.id, int)
         assert actual_post == expected_post

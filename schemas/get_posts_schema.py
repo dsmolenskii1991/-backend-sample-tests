@@ -1,4 +1,4 @@
-schema = {
+GET_POSTS_SCHEMA = {
     "type": "array",
     "items": {
         "type": "object",
